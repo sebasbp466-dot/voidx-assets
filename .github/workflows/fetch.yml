@@ -1,0 +1,30 @@
+name: Fetch NASA assets
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        run: |
+          mkdir out && cd out
+          B=https://svs.gsfc.nasa.gov/vis
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
+          for u in \
+            a010000/a014600/a014619/1-Approaching_a_black_hole-HD.mp4 \
+            a010000/a014600/a014619/2-Orbiting_a_black_hole-HD.mp4 \
+            a010000/a014600/a014619/4-Black_hole_up_close-HD.mp4 \
+            a010000/a013300/a013326/BH_AccretionDisk_Sim_Stationary_1080.mp4 \
+            a010000/a011500/a011567/11567_Transformer_Pulsar_Shot_1_MPEG4_1920x1080_29.97.mp4 \
+            a010000/a011500/a011567/11567_Transformer_Pulsar_Shot_2_MPEG4_1920x1080_29.97.mp4 \
+            a010000/a010100/a010144/Pulsar_Shot.mp4; do
+            curl -fsSL -A "$UA" -e https://svs.gsfc.nasa.gov/ -o "$(basename $u)" "$B/$u" || echo "FALLO $u"
+          done
+          ls -lh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls out/*.mp4
+          gh release create nasa-v1 out/*.mp4 -R ${{ github.repository }} -t "NASA videos" -n "Credit: NASA's Goddard Space Flight Center. Black hole approach/orbit/up close: NASA/JPL-Caltech/R. Hurt (IPAC)."
